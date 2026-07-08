@@ -46,6 +46,12 @@ typedef struct {
     uint8_t  bus_dev_count;
     usb_dev_info_t devs[USB_MAX_DEVICES];
     uint32_t vbus_off_seen;
+    /* Последнее устройство, дошедшее до enumeration (даже если потом
+       отвалилось и не попало в devs[] через open). Отличает «шина пуста»
+       от «что-то мелькнуло, но не тот чип / отвал питания». */
+    uint16_t last_enum_vid, last_enum_pid;
+    uint8_t  last_enum_class;      /* bDeviceClass из дескриптора */
+    uint32_t dev_gone_events;      /* счётчик detach (DEV_GONE) */
     uint32_t uptime_ms;
 } usb_explorer_snapshot_t;
 

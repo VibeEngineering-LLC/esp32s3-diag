@@ -32,6 +32,9 @@ static bool enum_filter_cb(const usb_device_desc_t *dev_desc, uint8_t *bConfigur
     xSemaphoreTake(s_lock, portMAX_DELAY);
     s_snap.enum_events++;
     s_snap.last_event_ts_ms = now_ms();
+    s_snap.last_enum_vid   = dev_desc->idVendor;
+    s_snap.last_enum_pid   = dev_desc->idProduct;
+    s_snap.last_enum_class = dev_desc->bDeviceClass;
     xSemaphoreGive(s_lock);
     ESP_LOGI(TAG, "enum: VID=%04x PID=%04x class=%02x", dev_desc->idVendor, dev_desc->idProduct, dev_desc->bDeviceClass);
     *bConfigurationValue = 1;
@@ -96,7 +99,18 @@ static void capture_device(usb_device_handle_t dh, uint8_t addr, usb_dev_info_t 
 }
 
 static usb_host_client_handle_t s_client;
-static void client_event_cb(const usb_host_client_event_msg_t *ev, void *arg) { (void)ev; (void)arg; }
+static void client_event_cb(const usb_host_client_event_msg_t *ev, void *arg)
+{
+    (void)arg;
+    if (!ev) return;
+    if (ev->event == USB_HOST_CLIENT_EVENT_DEV_GONE) {
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        s_snap.dev_gone_events++;
+        s_snap.last_event_ts_ms = now_ms();
+        xSemaphoreGive(s_lock);
+        ESP_LOGW(TAG, "DEV_GONE: detach (count=%lu)", (unsigned long)s_snap.dev_gone_events);
+    }
+}
 
 static void refresh_bus(void)
 {

@@ -97,6 +97,20 @@ static void put_dev(cJSON *arr, const usb_dev_info_t *d)
     cJSON_AddItemToArray(arr, o);
 }
 
+/* Сырые VID/PID последнего поднявшегося устройства + счётчик detach.
+   Отличает «шина физически пуста» (enum_events==0) от «что-то мелькнуло,
+   но не тот чип / отвал питания» (enum_events>0, last_enum_* заполнены). */
+static void add_last_enum(cJSON *j, const usb_explorer_snapshot_t *s)
+{
+    char hex[8];
+    snprintf(hex, sizeof(hex), "%04x", s->last_enum_vid);
+    cJSON_AddStringToObject(j, "last_enum_vid", hex);
+    snprintf(hex, sizeof(hex), "%04x", s->last_enum_pid);
+    cJSON_AddStringToObject(j, "last_enum_pid", hex);
+    cJSON_AddNumberToObject(j, "last_enum_class", s->last_enum_class);
+    cJSON_AddNumberToObject(j, "dev_gone_events", s->dev_gone_events);
+}
+
 static esp_err_t api_usb(httpd_req_t *r)
 {
     usb_explorer_snapshot_t s; usb_explorer_snapshot(&s);
@@ -106,6 +120,7 @@ static esp_err_t api_usb(httpd_req_t *r)
     cJSON_AddNumberToObject(j, "bus_dev_count", s.bus_dev_count);
     cJSON_AddNumberToObject(j, "last_event_ts_ms", s.last_event_ts_ms);
     cJSON_AddNumberToObject(j, "uptime_ms", s.uptime_ms);
+    add_last_enum(j, &s);
     cJSON *devs = cJSON_CreateArray();
     for (int i = 0; i < USB_MAX_DEVICES; i++) put_dev(devs, &s.devs[i]);
     cJSON_AddItemToObject(j, "devs", devs);
@@ -209,6 +224,7 @@ static void report_add_usb(cJSON *root)
     cJSON_AddNumberToObject(usbj, "enum_events", u.enum_events);
     cJSON_AddNumberToObject(usbj, "bus_dev_count", u.bus_dev_count);
     cJSON_AddNumberToObject(usbj, "last_event_ts_ms", u.last_event_ts_ms);
+    add_last_enum(usbj, &u);
     cJSON *devs = cJSON_CreateArray();
     for (int i = 0; i < USB_MAX_DEVICES; i++) put_dev(devs, &u.devs[i]);
     cJSON_AddItemToObject(usbj, "devs", devs);

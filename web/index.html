@@ -165,13 +165,19 @@ async function tick(){
     } else if (u.bus_dev_count > 0) {
       setStage('stage4','ok','OK', `enum_events=${u.enum_events} bus_dev_count=${u.bus_dev_count} last_event=${(u.uptime_ms-u.last_event_ts_ms)}мс назад`);
     } else {
-      setStage('stage4','bad','отвал', `enum_events=${u.enum_events} bus_dev_count=0 — прибор enum-нулся и отключился (питание / VBUS)`);
+      const le = (u.last_enum_vid && u.last_enum_vid!=='0000')
+        ? ` · последний enum: VID:PID=${u.last_enum_vid}:${u.last_enum_pid} class=0x${(u.last_enum_class||0).toString(16)}`
+        : '';
+      setStage('stage4','bad','отвал', `enum_events=${u.enum_events} bus_dev_count=0 — прибор enum-нулся и отключился (питание / VBUS)${le} · detach=${u.dev_gone_events||0}`);
     }
 
     // stage 5 Detect
     const dev = u.devs.find(d=>d.address);
     if (!dev) {
-      setStage('stage5','wait','нет девайса','');
+      // Устройство не открылось (address=0), но могло enum-нуться — покажем сырые VID/PID для опознания
+      const hasEnum = u.last_enum_vid && u.last_enum_vid!=='0000';
+      setStage('stage5', hasEnum?'bad':'wait', hasEnum?'не открылось':'нет девайса',
+        hasEnum ? `enum-нулся, но open не удался — VID:PID=${u.last_enum_vid}:${u.last_enum_pid} class=0x${(u.last_enum_class||0).toString(16)}\nсверьте VID/PID: не тот чип конвертера, либо отвал питания на open` : '');
       document.getElementById('stage5_ref').style.display='none';
     } else {
       const known = KNOWN_REFS.find(r=>r.vid===dev.vid && r.pid===dev.pid);
@@ -204,6 +210,7 @@ async function tick(){
     document.getElementById('probe_out').textContent = j(p);
     document.getElementById('sys_out').textContent = j(sys);
     let h=`<p>host_installed=${u.host_installed} enum_events=${u.enum_events} bus_dev_count=${u.bus_dev_count} last_event=${u.last_event_ts_ms}мс</p>`;
+    h+=`<p>last_enum: VID:PID=${u.last_enum_vid}:${u.last_enum_pid} class=0x${(u.last_enum_class||0).toString(16)} · detach(DEV_GONE)=${u.dev_gone_events||0}</p>`;
     h+='<table><tr><th>addr</th><th>VID:PID</th><th>class</th><th>detected</th><th>mfr</th><th>product</th><th>serial</th><th>EP-in</th><th>EP-out</th></tr>';
     for(const d of u.devs) if(d.address) h+=`<tr><td>${d.address}</td><td>${d.vid}:${d.pid}</td><td>${d.dev_class}/${d.dev_subclass}/${d.dev_protocol}</td><td>${d.detected}</td><td>${d.manufacturer}</td><td>${d.product}</td><td>${d.serial}</td><td>0x${d.ep_in.toString(16)}/${d.ep_in_mps}</td><td>0x${d.ep_out.toString(16)}/${d.ep_out_mps}</td></tr>`;
     h+='</table>'; document.getElementById('bus_out').innerHTML=h;
