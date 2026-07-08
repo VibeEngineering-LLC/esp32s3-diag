@@ -1,0 +1,37 @@
+# esp32s3-diag — «рентген платы» ESP32-S3
+# USB Host (universal enum) + WiFi captive portal + Web dashboard
+
+# Target
+CONFIG_IDF_TARGET="esp32s3"
+
+# Flash / PSRAM (совместимо с AtomSpectra-водопад платой N16R8)
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# USB Host — universal enum, control transfer 1024 Б
+CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE=1024
+CONFIG_USB_HOST_HW_BUFFER_BIAS_BALANCED=y
+CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK=y
+
+# WiFi (STA + fallback SoftAP captive)
+CONFIG_ESP_WIFI_SOFTAP_SUPPORT=y
+
+# lwIP — больше сокетов (dashboard SSE + REST)
+CONFIG_LWIP_MAX_SOCKETS=16
+
+# HTTPD
+CONFIG_HTTPD_WS_SUPPORT=y
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=1024
+
+# Partition table
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# Logging
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# Task WDT — щедро, форензик-задачи могут долго ждать
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=30
