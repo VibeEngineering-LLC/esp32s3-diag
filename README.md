@@ -62,12 +62,16 @@ Get-CimInstance Win32_PnPEntity | Where { $_.Name -match 'CH340|CH343|CP210|FTDI
 python -m esptool --chip esp32s3 -p COM14 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size 16MB --flash_freq 80m 0x0 build/bootloader/bootloader.bin 0x8000 build/partition_table/partition-table.bin 0x10000 build/esp32s3_diag.bin
 ```
 
-### 3. Первый запуск — WiFi
+### 3. Первый запуск — WiFi (новая плата)
 
-Плата поднимает AP **«esp32s3-diag Fallback»** (если нет NVS-прошитого WiFi).
-- Подключиться телефоном/PC к этой AP.
-- Открыть captive portal → ввести SSID/пароль.
-- Плата переподключится к основной сети.
+**Новая или свежепрошитая плата WiFi не знает** — её надо один раз подключить к сети.
+Плата сама поднимает точку доступа **`esp32s3-diag-Setup`** (`192.168.4.1`):
+- Подключиться телефоном/ПК к этой AP.
+- Открыть captive portal (если не открылся — `http://192.168.4.1/`) → ввести SSID/пароль.
+- Плата перезагрузится и подключится к основной сети. Дальше IP находится сам при каждом
+  запуске — повторять не нужно.
+
+> Сеть — только **2.4 ГГц** (ESP32-S3 не умеет 5 ГГц).
 
 Если NVS уже прошит (штатно — через `scripts/nvs_wifi.example.csv`, скопировать в
 `scripts/nvs_wifi.csv` и вписать свои SSID/пароль — файл в `.gitignore`):
