@@ -95,6 +95,14 @@ http://esp32s3-diag.local/
 3. Вкладка **Спектрометр** → кнопка **Старт** → probe запустит FTDI init + SHPROTO `-inf` sweep по baudам.
 4. После теста → кнопка **Скачать полный отчёт** (JSON с system/usb/probe/лог) → приложить к обращению за диагнозом.
 
+**Опознание «не того чипа».** Если прибор не определяется — вкладка **Диагностика** различает три
+случая по сырым VID:PID:
+- `enum_events = 0` → **шина физически пуста** (VBUS / кабель / mux на USB0 вместо USB1);
+- `enum_events > 0`, но список устройств пуст, а показан `last_enum VID:PID` → устройство
+  поднялось, но не открылось: сверьте VID:PID — **не тот конвертер** (чужой чип) либо отвал
+  питания на open;
+- растущий `detach` (`dev_gone_events`) → прибор мелькает и отваливается (слабое питание USB Host).
+
 ### 6. Ручные bulk/control transfers (расширенный режим)
 
 Пример — отправить SHPROTO кадр `-inf` вручную (FTDI addr=1, bulk-out EP=0x02):
@@ -114,7 +122,7 @@ curl "http://esp32s3-diag.local/api/bulk-in?addr=1&ep=0x81&len=64&timeout=1000"
 | Метод | URL | Назначение |
 |---|---|---|
 | GET  | `/api/system`         | форензик MCU |
-| GET  | `/api/usb`            | снапшот USB Host |
+| GET  | `/api/usb`            | снапшот USB Host (вкл. `last_enum_vid/pid/class`, `dev_gone_events`) |
 | GET  | `/api/probe/status`   | статус FSM probe |
 | POST | `/api/probe/start`    | запуск probe (FTDI init + SHPROTO `-inf`) |
 | POST | `/api/probe/stop`     | остановка |

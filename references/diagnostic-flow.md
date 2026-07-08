@@ -55,18 +55,24 @@
 **Что проверяем.** При подключении прибора счётчик `enum_events` инкрементится, шина
 регистрирует новое устройство.
 
-**Endpoint.** `GET /api/usb` → `enum_events`, `bus_dev_count`, `devs[]`.
+**Endpoint.** `GET /api/usb` → `enum_events`, `bus_dev_count`, `devs[]`, а также
+`last_enum_vid`/`last_enum_pid`/`last_enum_class` (сырые VID:PID/класс ЛЮБОГО поднявшегося
+устройства — латчатся в `enum_filter_cb` ещё до `usb_host_device_open`, поэтому переживают
+устройство, которое enum-нулось и сразу отвалилось) и `dev_gone_events` (счётчик отключений
+`DEV_GONE`).
 
 **Зелёные.** После подключения прибора: `enum_events += 1`, `bus_dev_count = 1`, `devs[0]`
 содержит корректные VID/PID.
 
 **Красное.**
-- Прибор подключён, а `enum_events` не растёт → проблема с VBUS / D+/D-. Проверить
-  подключение USB-Host mux к USB1 (не USB0). Другой кабель.
-- `enum_events` растёт, но VID/PID = 0000:0000 → device descriptor не прочитан, скорее
-  всего плохой контакт или недостаточное питание.
-- Прибор enum-ится, но сразу отключается (`enum_events` растёт непрерывно) → over-current
-  protection ESP32-S3 срабатывает. USB Host питание слабое.
+- Прибор подключён, а `enum_events` не растёт (`last_enum_vid = 0000`) → **шина физически
+  пуста**: проблема с VBUS / D+/D-. Проверить подключение USB-Host mux к USB1 (не USB0). Другой кабель.
+- `enum_events` растёт, но `devs[]` пуст, а `last_enum_vid/pid` заполнены → устройство
+  поднялось, но `usb_host_device_open` не удался. Смотреть сырые `last_enum_vid:pid` — это
+  **опознание чипа**: если VID:PID не совпадает с эталоном → подключён не тот конвертер
+  (не FTDI/CH34x/CP210x целевого прибора); если совпадает → отвал питания на open.
+- `enum_events` растёт непрерывно + `dev_gone_events` растёт → прибор enum-ится и сразу
+  отключается → over-current protection ESP32-S3 срабатывает. USB Host питание слабое.
 
 ## Этап 5 — Detect (классификация USB-serial чипа)
 
@@ -78,7 +84,9 @@
 **Зелёные.** `detected` совпадает с классом эталонного прибора по VID:PID.
 
 **Красное.** `detected = UNKNOWN` при живом VID:PID → расширить classifier в
-`usb_explorer.c`. Прибор с неизвестным VID — уточнить у пользователя модель.
+`usb_explorer.c`. Прибор с неизвестным VID — уточнить у пользователя модель. Если `devs[]`
+пуст, но `last_enum_vid/pid` заполнены (open не удался) — классификация идёт по сырым
+`last_enum_*`: чужой VID:PID = не тот чип конвертера.
 
 **Diff с эталоном.** UI кнопка «Сравнить с эталоном» — грузит подходящий `refNN_*.json` из
 `references/known-devices/` и делает поле-в-поле diff. Расхождение config_raw = разная
