@@ -1,5 +1,11 @@
 # esp32s3-diag
 
+> **Unofficial project.** Not affiliated with, endorsed, sponsored or approved by the manufacturers of the devices, boards and software mentioned here.
+> Product and company names belong to their owners; used here only to identify compatibility.
+>
+> **Неофициальный проект.** Не связан с изготовителями упомянутых здесь приборов, плат и программ и не одобрен, не спонсирован ими.
+> Названия принадлежат их владельцам и используются только для указания совместимости.
+
 «Рентген платы» — ESP-IDF прошивка ESP32-S3 для диагностики USB Host: enum, дескрипторы, endpoints, control/bulk transfers, FTDI vendor init, SHPROTO handshake.
 
 Web UI: `http://esp32s3-diag.local/`
